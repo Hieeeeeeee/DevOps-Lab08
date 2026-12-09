@@ -1,0 +1,65 @@
+name: Verify Lab 08
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify.yml
+      - .dockerignore
+      - Dockerfile
+      - docker-compose.yml
+      - nginx.conf
+      - Jenkinsfile
+      - app/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-compose:
+    name: Node.js và tích hợp Docker Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Kiểm thử Node.js và audit dependency runtime
+        working-directory: app
+        run: |
+          npm ci --ignore-scripts --no-audit
+          node --check server.js
+          npm test
+          npm audit --omit=dev --audit-level=high
+      - name: Kiểm tra Compose và Jenkinsfile
+        run: |
+          docker compose config -q
+          python3 -m venv "$RUNNER_TEMP/jenkins-lint"
+          "$RUNNER_TEMP/jenkins-lint/bin/pip" --disable-pip-version-check install 'jenkins-lint==2.4.0'
+          "$RUNNER_TEMP/jenkins-lint/bin/jenkins-lint" Jenkinsfile
+      - name: Build hai target và khởi động Compose
+        run: |
+          docker build --target baseline -t devops-lab08-app:baseline .
+          docker compose up --build -d --wait --wait-timeout 120
+          docker image inspect --format '{{.RepoTags}} {{.Size}} bytes' devops-lab08-app:baseline devops-lab08-app:local
+      - name: Kiểm tra Nginx, API và Redis thật
+        run: |
+          curl -fsS --max-time 5 http://127.0.0.1:3000/health | jq -e '.status == "OK"'
+          curl -fsS --max-time 5 http://127.0.0.1:8088/health | jq -e '.status == "OK"'
+          first=$(curl -fsS --max-time 5 http://127.0.0.1:8088/ | jq -er '.visits | numbers')
+          second=$(curl -fsS --max-time 5 http://127.0.0.1:8088/ | jq -er '.visits | numbers')
+          test "$second" -eq "$((first + 1))"
+          test "$(docker compose exec -T redis redis-cli ping)" = PONG
+          printf 'Bộ đếm Redis qua Nginx tăng từ %s lên %s.\n' "$first" "$second"
+      - name: Trạng thái và dọn runner
+        if: always()
+        run: |
+          docker compose ps -a
+          docker compose down --volumes
