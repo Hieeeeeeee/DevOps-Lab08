@@ -13,7 +13,7 @@ npm start
 
 Mở `http://localhost:3000/` và `http://localhost:3000/health`. Dừng tiến trình Node trước khi chạy Docker ở cùng cổng. Bộ test dùng HTTP loopback và kiểm tra adapter Redis mô phỏng. Quay lại thư mục gốc trước khi chạy Compose.
 
-Lượt kiểm thử local đã qua 3/3 test, và npm audit báo 0 lỗ hổng ở các dependency runtime. [Kết quả Node và npm audit](evidence/node-tests-and-audit.txt)
+Lượt kiểm thử local đã qua 3/3 test, và npm audit báo 0 lỗ hổng ở các dependency runtime. Compose và Jenkinsfile qua kiểm tra offline. [Kết quả Node và npm audit](evidence/node-tests-and-audit.txt) · [Kiểm tra cấu hình](evidence/config-checks.txt)
 
 ## Build image và chạy Compose
 
@@ -33,7 +33,7 @@ Hai target dùng cùng base Node 22 Alpine. Target production chỉ nhận serve
 
 ## Chạy Jenkins CD
 
-1. Dùng Jenkins với agent Linux nhãn `linux-docker` đã được cấp Docker CLI và quyền chạy Docker trên môi trường học tập. Cài Git, Pipeline, Credentials Binding và Pipeline: Stage View nếu cần. Tạo Pipeline job trỏ repo Git, nhánh `*/main` và `Jenkinsfile`. Nếu repo private thì cấu hình credential đọc repo riêng.
+1. Trên host Linux chạy Docker, kiểm tra `docker info`, `git --version` và `java -version` (Java 21 cho Jenkins LTS). Có thể dùng controller ở Lab 07 trên cùng host. Trong Manage Jenkins → Nodes, tạo **Permanent Agent**, đặt một executor, thư mục làm việc có quyền ghi và nhãn `linux-docker`. Chọn **Launch agent by connecting it to the controller**. Chạy lệnh WebSocket mà trang node hiển thị ngay trên host Docker, sử dụng URL controller mà host truy cập được. Giữ tham số bí mật của agent ngoài repo và bằng chứng. Chờ agent Online rồi tạo Pipeline job trỏ repo Git, nhánh `*/main` và `Jenkinsfile`. Cài Git, Pipeline, Credentials Binding và Pipeline: Stage View nếu cần. Repo private cần credential riêng để đọc. [Cấu hình agent Jenkins](https://www.jenkins.io/doc/book/using/using-agents/)
 2. Trên Docker Hub, tạo repository `devops-lab08-app` trong namespace có quyền sử dụng. Thêm Jenkins credential **Username with password** ID `lab08-dockerhub`, dùng token Docker Hub có quyền ghi. Đặt `DOCKERHUB_NAMESPACE` là namespace của repo image.
 3. Chạy Build with Parameters. Pipeline checkout, build, kiểm tra user và cú pháp trong image, push hai tag rồi pull tag số build, deploy container và kiểm tra health/HTTP. Ở bước kiểm tra image, các phép kiểm tra là user runtime và cú pháp Node. Jenkins dừng khi một bước bắt buộc lỗi.
 4. Trên máy host của Docker agent, chạy `curl --fail http://localhost:3000/health` và `curl --fail http://localhost:3000/`. Đối chiếu tag trong Docker Hub với Jenkins và chụp ảnh phiên thực. Dừng Compose trước khi chạy Jenkins để giải phóng cổng.

@@ -1,0 +1,10 @@
+DevOps-Lab08 — Kiểm tra cấu hình offline (09/12/2026)
+
+Docker Compose version v5.8.1
+jenkins-lint 2.4.0
+
+docker-compose -f docker-compose.yml config -q => exit 0
+jenkins-lint Jenkinsfile => exit 0
+
+Phạm vi: kiểm tra cấu hình Compose và lint tĩnh Declarative Pipeline.
+Cần chạy Jenkins và Docker Engine để xác minh các stage cùng dịch vụ thực tế.
