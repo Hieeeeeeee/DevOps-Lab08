@@ -1,0 +1,20 @@
+Lab 08 — Kết quả HTTP local và npm audit (09/12/2026)
+
+Node.js: v22.23.5
+npm: 10.9.9
+
+Lệnh: npm test
+ok 1 - trả thông tin phiên bản và health khi chạy độc lập
+ok 2 - đếm lượt truy cập qua adapter Redis
+ok 3 - trả HTTP 503 khi Redis đã cấu hình nhưng không sẵn sàng
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+
+Lệnh: npm audit --omit=dev --audit-level=moderate
+found 0 vulnerabilities
+
+Phạm vi: HTTP loopback và adapter Redis mô phỏng, audit dependency runtime.
+Chưa kiểm chứng Redis chạy thật, Docker, Nginx, Jenkins, Docker Hub hay việc triển khai.
